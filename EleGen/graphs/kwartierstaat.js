@@ -1,5 +1,5 @@
 elegenMenuItems.push(
-    new SimpleMenuItem("EleGen/graphs/assets/kwartier_selected.png", "Kwartierstaat", renderKwartierstaat)
+    new EleMenuItem("Kwartierstaat", renderKwartierstaat)
 );
 
 let kwartLayout;
@@ -8,6 +8,15 @@ let options = { totalLevels: 6, baseRingWidth: 100 };
 let FEMALE_COLOR, MALE_COLOR;
 
 let imgs = [];
+
+function fitKwartierstaat() {
+    if (currentGraph !== 2 || !kwartLayout?.htmlEl.isConnected) return;
+    const parent = kwartLayout.htmlEl.parentElement;
+    const scale = Math.min(1, parent.clientWidth / 1206, parent.clientHeight / 650);
+    kwartLayout.style.setProperty("--kwart-scale", scale);
+}
+
+window.addEventListener("resize", fitKwartierstaat);
 
 function renderInit() {
     currentGraph = 2;
@@ -20,9 +29,10 @@ function renderInit() {
     FEMALE_COLOR = getComputedStyle(root).getPropertyValue('--FEMALE');
     MALE_COLOR = getComputedStyle(root).getPropertyValue('--MALE');
 
-    kwartLayout = new Layout();
+    kwartLayout = new EleLayout();
     kwartLayout.htmlEl.classList.add("kwartLayout");
     elegenLayout.appendChild(kwartLayout);
+    fitKwartierstaat();
 
     // for (let i = 1; i <= 60; i++) {
     //     let image = new ImageEl();
@@ -34,14 +44,16 @@ function renderInit() {
     // }
 }
 
-async function renderKwartierstaat(id = selectedId, gen = 0, subangle = 90, angle = 0, depth = 100) {
+function renderKwartierstaat(id = selectedId, gen = 0, subangle = 90, angle = 0, depth = options.totalLevels) {
     if (gen == 0) renderInit();
     if (depth == 0) return;
 
 
-    let rels = await buildRel(id, indis, fams);
+    let rels = buildRel(id, indis, fams);
     // console.log(rels);
+    if (!rels) return;
     let sel = rels.gen1.sel;
+    if (!sel.name) return;
     if (!imgs[gen]) {
         let gen_ = gen <= 10 ? gen : 10;
         imgs[gen] = [];
@@ -49,32 +61,35 @@ async function renderKwartierstaat(id = selectedId, gen = 0, subangle = 90, angl
         imgs[gen]["M"] = generateRingBlockImage(gen_, MALE_COLOR, options);
     }
 
-    let firstNames, lastName;
+    let firstNames = sel.name.replace(/\//g, " ").trim(), lastName = "";
     const match = sel.name.match(/^(.+?)\/(.+?)\/$/);
     if (match) {
         firstNames = match[1].trim().split(" ")[0];
         lastName = match[2].trim();
         if (firstNames == "X") {
-            this.style.width = "";
             return;
         }
     }
     // this.htmlEl.classList.remove(indi.sex);
 
     let image = document.createElement("img");
-    let tile = new Element();
+    let tile = new EleElement();
     tile.htmlEl.classList.add("tile");
     tile.htmlEl.classList.add(`gen${gen}`);
-    if (gen < 4) tile.appendChild(`<span>${firstNames} <b>${lastName}</b></span>`);
-    if (gen == 4) tile.appendChild(`<span style="font-size: 75%;">${firstNames} <b>${lastName}</b></span>`);
-    if (gen == 5) tile.appendChild(`<span>${firstNames} <b>${lastName}</b></span>`);
+    const title = document.createElement("span");
+    title.textContent = firstNames + " ";
+    if (gen === 4) title.style.fontSize = "75%";
+    const surname = document.createElement("b");
+    surname.textContent = lastName;
+    title.appendChild(surname);
+    tile.appendChild(title);
     // if (gen == 6) tile.appendChild(`<span style="font-size: 50%; transform: rotate(90deg) translate(-5px, 15px); width: 30px"><b>${lastName}</b></span>`);
     tile.appendChild(image);
     tile.onClick = () => {
         selectPerson(sel.id);
     }
     kwartLayout.appendChild(tile);
-    image.src = imgs[gen][sel.sex];
+    image.src = imgs[gen][sel.sex] || imgs[gen]["M"];
 
     let xpos = 50;
     let ypos = -options.baseRingWidth * gen + 30;

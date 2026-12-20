@@ -1,7 +1,9 @@
 
 elegenMenuItems.push(
-    new SimpleMenuItem("EleGen/graphs/assets/relations_selected.png", "Relaties", renderRelations)
+    new EleMenuItem("Relaties", renderRelations)
 );
+
+let relationResizeHandler;
 
 function renderRelations() {
     currentGraph = 1;
@@ -34,7 +36,7 @@ function renderRelations() {
     let gen1 = new GenLayout("row");
     let gen1Cards = [];
     gen1.htmlEl.classList.add("gen1");
-    let parsLayout = new Layout("column");
+    let parsLayout = new EleLayout("column");
     parsLayout.htmlEl.classList.add("parsList");
     gen1.appendChild(parsLayout);
     layoutMain.appendChild(gen1);
@@ -74,12 +76,12 @@ function renderRelations() {
     \*------------*/
 
     if (rel.gen1.sel.note) {
-        let noteLayout = new Layout();
+        let noteLayout = new EleLayout();
         noteLayout.htmlEl.classList.add("noteLayout");
         gen1.appendChild(noteLayout);
 
-        let note = new Card();
-        note.appendChild(rel.gen1.sel.note);
+        let note = new EleCard();
+        note.appendChild(document.createTextNode(rel.gen1.sel.note));
         noteLayout.appendChild(note);
     }
 
@@ -87,13 +89,17 @@ function renderRelations() {
     |     LINES     |
     \*-------------*/
 
-    let lineLayout = new Layout();
+    let lineLayout = new EleLayout();
     lineLayout.htmlEl.classList.add("lineLayout");
     layoutMain.appendChild(lineLayout);
-    // lineLayout.appendChild(new BlockLine("v", {x: 100, y: 100}, {x: 200, y: 200}));
+    // lineLayout.appendChild(new EleBlockLine("v", {x: 100, y: 100}, {x: 200, y: 200}));
 
     setTimeout(() => {drawLines(layoutMain, lineLayout, sel, gen0Cards, gen1Cards, gen2Cards)}, 100)
-    addEventListener("resize", () => {drawLines(layoutMain, lineLayout, sel, gen0Cards, gen1Cards, gen2Cards)})
+    if (relationResizeHandler) removeEventListener("resize", relationResizeHandler);
+    relationResizeHandler = () => {
+        if (lineLayout.htmlEl.isConnected) drawLines(layoutMain, lineLayout, sel, gen0Cards, gen1Cards, gen2Cards);
+    };
+    addEventListener("resize", relationResizeHandler);
     gen2.htmlEl.addEventListener('scroll', () => {drawLines(layoutMain, lineLayout, sel, gen0Cards, gen1Cards, gen2Cards)})
 }
 
@@ -109,13 +115,12 @@ function drawLines(layoutMain, lineLayout, sel, gen0Cards, gen1Cards, gen2Cards)
         let pos1 = calcPosition(gen0Cards[i].htmlEl, layoutMain.htmlEl);
         let pos2 = calcPosition(sel.htmlEl, layoutMain.htmlEl);
 
-        lineLayout.appendChild(new BlockLine("v", pos1, pos2));
+        lineLayout.appendChild(new EleBlockLine("v", pos1, pos2));
 
         let par = false;
-        if (i == 0 && rel.gen0.husb.famc) par = true;
-        if (i == 1 && rel.gen0.wife.famc) par = true;
+        if (gen0Cards[i].indi.famc) par = true;
         if (par) {
-            let line = new BlockLine("v", pos1, {x: pos1.x, y: pos1.y-1000});
+            let line = new EleBlockLine("v", pos1, {x: pos1.x, y: pos1.y-1000});
             line.htmlEl.classList.add("dashed");
             lineLayout.appendChild(line);
         }
@@ -125,10 +130,10 @@ function drawLines(layoutMain, lineLayout, sel, gen0Cards, gen1Cards, gen2Cards)
         let pos1 = calcPosition(gen1Cards[i].htmlEl, layoutMain.htmlEl);
         let pos2 = calcPosition(sel.htmlEl, layoutMain.htmlEl);
 
-        lineLayout.appendChild(new BlockLine("h", pos1, pos2));
+        lineLayout.appendChild(new EleBlockLine("h", pos1, pos2));
 
         if (rel.gen1.pars[i].famc) {
-            let line = new BlockLine("v", pos1, {x: pos1.x, y: pos1.y-1000});
+            let line = new EleBlockLine("v", pos1, {x: pos1.x, y: pos1.y-1000});
             line.htmlEl.classList.add("dashed");
             lineLayout.appendChild(line);
         }
@@ -136,7 +141,7 @@ function drawLines(layoutMain, lineLayout, sel, gen0Cards, gen1Cards, gen2Cards)
         let label;
         if (rel.gen1.pars[i].mar) label = rel.gen1.pars[i].mar.date + "\n\n" + rel.gen1.pars[i].mar.plac;
         if (label) {
-            label = new Text(label);
+            label = new EleText(label);
             label.style.position = "absolute";
             label.style.left = `${pos1.x+200}px`;
             label.style.top = `${pos1.y-40}px`;
@@ -153,16 +158,16 @@ function drawLines(layoutMain, lineLayout, sel, gen0Cards, gen1Cards, gen2Cards)
             pos2.x += (pos3.x - pos2.x)/2
         }
 
-        lineLayout.appendChild(new BlockLine("v", pos1, {x: pos2.x, y: pos2.y}));
+        lineLayout.appendChild(new EleBlockLine("v", pos1, {x: pos2.x, y: pos2.y}));
 
         let children = false;
 		for (let j = 0; j < rel.gen2[i].fams.length; j++) {
-			chil = findFamByRec(rel.gen2[i].fams[j], fams)[0].chil;
+			const chil = findFamByRec(rel.gen2[i].fams[j], fams)[0]?.chil;
 			if (chil && chil.length>0) children = true;
 		}
 
         if (children) {
-            let line = new BlockLine("v", pos1, {x: pos1.x, y: pos1.y+1000});
+            let line = new EleBlockLine("v", pos1, {x: pos1.x, y: pos1.y+1000});
             line.htmlEl.classList.add("dashed");
             lineLayout.appendChild(line);
         }
@@ -183,63 +188,53 @@ function calcPosition(target, outer) {
     return {x: centerX, y: centerY};
 }
 
-class GenLayout extends Layout {
+class GenLayout extends EleLayout {
     constructor(dir) {
         super(dir);
         this.htmlEl.classList.add("genLayout");
     }
 }
 
-class PersonCard extends Card {
+class PersonCard extends EleCard {
     constructor(indi, compact = true) {
         super(180);
         this.indi = indi;
         this.htmlEl.classList.add("personCard");
-        this.htmlEl.classList.add(indi.sex);
+        if (indi.sex) this.htmlEl.classList.add(indi.sex);
 
-        const match = indi.name.match(/^(.+?)\/(.+?)\/$/);
+        const name = indi.name || "Unknown";
+        const match = name.match(/^(.+?)\/(.+?)\/$/);
+        const first = match ? match[1].trim().split(" ")[0] : name.replace(/\//g, " ").trim();
+        if (first === "X") return;
+
+        const title = document.createElement("span");
+        title.textContent = first + " ";
         if (match) {
-            const firstNames = match[1].trim().split(" ")[0];
-            const lastName = match[2].trim();
-            if (firstNames == "X") {
-                this.style.width = "";
-                return;
-            }
-            // this.htmlEl.classList.remove(indi.sex);
-            
-            this.appendChild(`<span>${firstNames} <b>${lastName}</b></span>`);
+            const surname = document.createElement("b");
+            surname.textContent = match[2].trim();
+            title.appendChild(surname);
+        }
+        this.appendChild(title);
 
-            let lifespanLayout = new Layout("row");
-            this.appendChild(lifespanLayout);
-            let s = "";
-            if (indi.birth && indi.death) {
-                s = `<span class="lifespan">${indi.birth.date}`; if (!compact) s += `\n${indi.birth.plac}</span>`;
-                lifespanLayout.appendChild(s);
-                lifespanLayout.appendChild(`<span class="lifespan"><b>-</b></span>`);
-                s = `<span class="lifespan">${indi.death.date}`; if (!compact) s+= `\n${indi.death.plac}</span>`
-                lifespanLayout.appendChild(s);
-            } else if (indi.birth) {
-                s = `<span class="lifespan">${indi.birth.date}`; if (!compact) s += `\n${indi.birth.plac}</span>`;
-                lifespanLayout.appendChild(s);
-                lifespanLayout.appendChild(`<span class="lifespan"><b>-</b></span>`);
-                lifespanLayout.appendChild(`<span class="lifespan">unknown</span>`);
-            } else if (indi.death) {
-                lifespanLayout.appendChild(`<span class="lifespan">unknown</span>`);
-                lifespanLayout.appendChild(`<span class="lifespan"><b>-</b></span>`);
-                s = `<span class="lifespan">${indi.death.date}`; if (!compact) s+= `\n${indi.death.plac}</span>`
-            }
-            // TODO more info button
-        } else this.style.width = "";
+        const lifespan = new EleLayout("row");
+        lifespan.htmlEl.classList.add("lifespanLayout");
+        const formatEvent = event => {
+            const parts = [event?.date, !compact && event?.plac].filter(Boolean);
+            return parts.join("\n") || "unknown";
+        };
+        for (const value of [formatEvent(indi.birth), "-", formatEvent(indi.death)]) {
+            const span = document.createElement("span");
+            span.className = "lifespan";
+            span.textContent = value;
+            lifespan.appendChild(span);
+        }
+        this.appendChild(lifespan);
     }
 
     onClick() {
         selectPerson(this.indi.id);
     }
 }
-
-
-
-
 function buildRel(indi, indis, fams) {
     let p = findByRec(indi, indis);
     if (!p) return;
@@ -255,11 +250,11 @@ function buildRel(indi, indis, fams) {
     for (let i = 0; i < famS.length; i++) {
         if (famS[i].wife && famS[i].wife.id != p.id) {
             pars.push(famS[i].wife);
-            pars[i].mar = famS[i].mar;
+            pars[pars.length - 1].mar = famS[i].mar;
         }
         if (famS[i].husb && famS[i].husb.id != p.id) {
             pars.push(famS[i].husb);
-            pars[i].mar = famS[i].mar;
+            pars[pars.length - 1].mar = famS[i].mar;
         }
     }
     let dad = null;

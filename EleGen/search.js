@@ -93,14 +93,11 @@ function renderSearchResults(results) {
     elegenLayout.appendChild(elegenMenu);
 
 	let resultsLayout = new GenLayout("grid");
-	setTimeout(() => {
-		let w = resultsLayout.htmlEl.getBoundingClientRect().width;
-		resultsLayout.setGrid({
-			columns: `repeat(${Math.floor(w/200)-1}, 200px)`,
-			rows: "auto",
-			gap: "20px"
-		});
-	}, 100);
+	resultsLayout.setGrid({
+        columns: "repeat(auto-fill, minmax(200px, 1fr))",
+        rows: "auto",
+        gap: "20px"
+    });
 	elegenLayout.appendChild(resultsLayout);
 	resultsLayout.style.height = "100%";
 	resultsLayout.style.overflowY = "auto";

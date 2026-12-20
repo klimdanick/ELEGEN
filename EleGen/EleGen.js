@@ -9,26 +9,25 @@ async function loadTree(layout) {
     let lines = await fetchGed();
     await getIndis(lines);
     await getFams(lines);
-	let results = await getPeopleWithQuarry("15 FEB 1872");
+	let results = await getPeopleWithQuarry("1937 heemstede");
 	console.log(results );
-    selectPerson(results[0].id); //I1296
+    const initial = results[0] || indis[0];
+    if (initial) selectPerson(initial.id);
 }
 
 function selectPerson(id) {
     selectedId = id;
-    elegenMenu.selected.callback()
+    if (elegenMenu.selected instanceof EleSearchItem) {
+        elegenMenu.select(elegenMenuItems[1]);
+    }
+    elegenMenu.selected.callback();
 }
 
 async function fetchGed() {
-	//if (lines != []) return lines;
-	var myHeaders = new Headers();
-	myHeaders.append('Content-Type','text/plain; charset=UTF-8');
-
-	await fetch('ged.txt', myHeaders).then((response) => response.text()).then((data) => {
-		lines = data.split("\r\n");
-		if (lines.length <= 1) lines = data.split("\n");
-	});
-	return lines;
+    const response = await fetch("ged.txt");
+    if (!response.ok) throw new Error(`ged.txt: HTTP ${response.status}`);
+    const data = await response.text();
+    return data.replace(/^\uFEFF/, "").split(/\r?\n/);
 }
 ///I1561   /// good example indi  I1335
 

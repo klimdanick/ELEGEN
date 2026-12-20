@@ -1,14 +1,23 @@
-# ELEGEN
-Live gedcom parser/renderer for HTML
+# EleGen
 
+EleGen renders GEDCOM family relationships and ancestor charts in the browser.
 
-# installation
-If your domain is recognized by ELEGEN you only need to upload the ELEGEN.html to your webserver. if you link to this page on your website it should automaticly give you a message that it is running correctly, if not: please contact us.
+## Static deployment
 
-If your domain is not recognized by ELEGEN you need to follow these steps:
-1. upload the ELEGEN folder to your webserver.
-2. upload the ELEGEN.html file to your webserver
-3. edit the ELEGEN.html file that it links the scripts and stylesheet to your own server.
-4. upload a gedcom file to the root directory of your server.
-5. rename it ged.txt (yes change the file type).
-6. try it out, if it does not work please contact us.
+Upload `ELEGEN.html`, `ged.txt`, the `EleGen` directory and `vendor/elementaljs/src` to your static web server, keeping their relative paths. Open `ELEGEN.html`. No server runtime, package installation or build step is needed.
+
+Only the referenced files need to be deployed. The older PNG assets, sample text files and optional authoring tools are not needed by the site.
+
+## Updating family data
+
+The browser fetches `ged.txt` from the same directory as `ELEGEN.html`. Replace or edit that file to update the family data. Use UTF-8 encoding.
+
+Anyone who can access the site can download its family data. Use appropriate hosting access controls if the data is private.
+
+## ElementalJS
+
+The local core in `vendor/elementaljs/src` comes from [ElementalJS](https://klimdanick.nl/elementaljs/src/Elemental.js) and its stylesheet. The core is loaded directly from the site. Automatic add-on and stylesheet loading was disabled in the vendored copy.
+
+`EleGen/ui.js` supplies the application widgets used by the graphs and search. Layouts and cards extend the current ElementalJS classes. The menu and connecting lines are implemented locally.
+
+For local testing, serve the repository with any static HTTP server. For example, with Python installed, run `python -m http.server 8000` and open `http://localhost:8000/ELEGEN.html`.
